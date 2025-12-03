@@ -1,0 +1,15 @@
+# depslib dependency file v1.0
+1764753303 source:c:\users\hp\onedrive\desktop\ilisi2\poo_av\pile_generique\bench_comp\main.cpp
+	<iostream>
+	<fstream>
+	<vector>
+	<set>
+	<unordered_set>
+	<map>
+	<unordered_map>
+	<string>
+	<cstdlib>
+	<ctime>
+	<chrono>
+	<iomanip>
+
