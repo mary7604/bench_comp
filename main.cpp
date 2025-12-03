@@ -340,8 +340,8 @@ public:
 // ==================================================================
 int main(int argc, char* argv[])
 {
+    size_t COUNT = 100000000;
     string filename = "lettres.txt";
-    size_t COUNT = 100000;
 
     // Arguments en ligne de commande
     if (argc > 1) filename = argv[1];
@@ -356,13 +356,13 @@ int main(int argc, char* argv[])
     cout << "+================================================+\n\n";
 
     // --------------------------------------
-    // LECTURE DU FICHIER
+    // LECTURE DU FICHIER - MODIFICATION ICI
     // --------------------------------------
     cout << ">> Lecture du fichier : " << filename << " ...";
 
     ifstream inputFile(filename);
     if (!inputFile.is_open()) {
-        cout << "\nâŒ Impossible d'ouvrir " << filename << "\n";
+        cout << "\n Impossible d'ouvrir " << filename << "\n";
         return 1;
     }
 
@@ -370,33 +370,43 @@ int main(int argc, char* argv[])
     chars.reserve(COUNT);
 
     char c;
+    size_t totalCharsRead = 0;
+
+    // MODIFICATION: Lire TOUS les caractères sans filtre
     while (chars.size() < COUNT && inputFile.get(c)) {
-        // Ne garder que les lettres (majuscules et minuscules)
-        if (isalpha(c)) {
-            chars.push_back(tolower(c));
-        }
+        chars.push_back(c);  // Garde TOUT
+        totalCharsRead++;
     }
+
     inputFile.close();
 
     if (chars.empty()) {
-        cout << "\nâŒ Aucun caractere lu dans le fichier.\n";
+        cout << "\n Aucun caractere lu dans le fichier.\n";
         return 1;
     }
 
     size_t realCount = chars.size();
     cout << " OK\n";
-    cout << ">> Nombre de caracteres lus : " << realCount << "\n\n";
+    cout << ">> Nombre TOTAL de caracteres lus : " << realCount << "\n";
 
-    // CaractÃ¨res de test
+    // Afficher si on a atteint la limite ou la fin du fichier
+    if (realCount >= COUNT) {
+        cout << ">> ATTENTION: Limite COUNT atteinte, fichier peut contenir plus de donnees\n";
+    } else {
+        cout << ">> Fin du fichier atteinte\n";
+    }
+    cout << "\n";
+
+    // Caractères de test
     char testChar = chars[realCount / 2];
     char delChar  = chars[realCount / 3];
 
-    cout << ">> Caractere de test (recherche) : '" << testChar << "'\n";
-    cout << ">> Caractere de test (suppression) : '" << delChar << "'\n\n";
+    cout << ">> Caractere de test (recherche) : '" << testChar << "' (code ASCII: " << (int)testChar << ")\n";
+    cout << ">> Caractere de test (suppression) : '" << delChar << "' (code ASCII: " << (int)delChar << ")\n\n";
 
 
     // ==================================================================
-    // TEST 1 : RED-BLACK TREE (Implementation personnalisÃ©e)
+    // TEST 1 : RED-BLACK TREE (Implementation personnalisée)
     // ==================================================================
     cout << "+--------------------------------------------------+\n";
     cout << "| TEST 1 : Red-Black Tree (Implementation Custom)  |\n";
@@ -584,10 +594,11 @@ int main(int argc, char* argv[])
     cout << "|           STATISTIQUES FINALES                 |\n";
     cout << "+================================================+\n\n";
 
-    cout << "  Caracteres uniques dans std::set        : " << stlSet.size() << "\n";
-    cout << "  Caracteres uniques dans unordered_set   : " << uSet.size() << "\n";
-    cout << "  Caracteres uniques dans map             : " << stlMap.size() << "\n";
-    cout << "  Caracteres uniques dans unordered_map   : " << uMap.size() << "\n";
+    cout << "  Caracteres TOTAUX lus               : " << realCount << "\n";
+    cout << "  Caracteres uniques dans std::set    : " << stlSet.size() << "\n";
+    cout << "  Caracteres uniques dans unordered_set : " << uSet.size() << "\n";
+    cout << "  Caracteres uniques dans map         : " << stlMap.size() << "\n";
+    cout << "  Caracteres uniques dans unordered_map : " << uMap.size() << "\n";
 
     cout << "\n+================================================+\n";
     cout << "|             BENCHMARK TERMINE                  |\n";
