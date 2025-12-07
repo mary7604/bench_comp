@@ -274,10 +274,8 @@ public:
         return true;
     }
 };
-
-
 // ==================================================================
-// 3) ARBRE BINAIRE SIMPLE
+// 3) ARBRE BINAIRE SIMPLE - VERSION CORRIGEE
 // ==================================================================
 template<typename T>
 class BinaryTree {
@@ -292,22 +290,50 @@ private:
 
     Node* root = nullptr;
 
-    Node* insert(Node* r, char key, T value) {
-        if (!r) return new Node(key, value);
-        if (key < r->key) r->left  = insert(r->left, key, value);
-        else              r->right = insert(r->right, key, value);
-        return r;
+    // INSERTION ITERATIVE (évite stack overflow)
+    void insertIterative(char key, T value) {
+        if (!root) {
+            root = new Node(key, value);
+            return;
+        }
+
+        Node* current = root;
+        Node* parent = nullptr;
+
+        while (current) {
+            parent = current;
+            if (key == current->key) {
+                current->value = value;  // Mise à jour si existe
+                return;
+            }
+            if (key < current->key)
+                current = current->left;
+            else
+                current = current->right;
+        }
+
+        Node* newNode = new Node(key, value);
+        if (key < parent->key)
+            parent->left = newNode;
+        else
+            parent->right = newNode;
     }
 
-    bool find(Node* r, char key) {
-        if (!r) return false;
-        if (key == r->key) return true;
-        if (key < r->key)  return find(r->left, key);
-        return find(r->right, key);
+    // RECHERCHE ITERATIVE (évite stack overflow)
+    bool findIterative(char key) {
+        Node* current = root;
+        while (current) {
+            if (key == current->key) return true;
+            if (key < current->key)
+                current = current->left;
+            else
+                current = current->right;
+        }
+        return false;
     }
 
     Node* minValue(Node* r) {
-        while (r->left) r = r->left;
+        while (r && r->left) r = r->left;
         return r;
     }
 
@@ -329,12 +355,10 @@ private:
     }
 
 public:
-    void insert(char k, T v) { root = insert(root, k, v); }
-    bool search(char k)      { return find(root, k); }
+    void insert(char k, T v) { insertIterative(k, v); }
+    bool search(char k)      { return findIterative(k); }
     void removeKey(char k)   { root = removeNode(root, k); }
 };
-
-
 // ==================================================================
 // PROGRAMME PRINCIPAL
 // ==================================================================
@@ -388,6 +412,7 @@ int main(int argc, char* argv[])
     size_t realCount = chars.size();
     cout << " OK\n";
     cout << ">> Nombre TOTAL de caracteres lus : " << realCount << "\n";
+    cout << ">> Limite maximale (COUNT) : " << COUNT << "\n";
 
     // Afficher si on a atteint la limite ou la fin du fichier
     if (realCount >= COUNT) {
@@ -585,20 +610,6 @@ int main(int argc, char* argv[])
     bt.removeKey(delChar);
     timer.stop();
     cout << "\n    " << timer.elapsed("Temps : ");
-
-
-    // ==================================================================
-    // STATISTIQUES FINALES
-    // ==================================================================
-    cout << "\n\n+================================================+\n";
-    cout << "|           STATISTIQUES FINALES                 |\n";
-    cout << "+================================================+\n\n";
-
-    cout << "  Caracteres TOTAUX lus               : " << realCount << "\n";
-    cout << "  Caracteres uniques dans std::set    : " << stlSet.size() << "\n";
-    cout << "  Caracteres uniques dans unordered_set : " << uSet.size() << "\n";
-    cout << "  Caracteres uniques dans map         : " << stlMap.size() << "\n";
-    cout << "  Caracteres uniques dans unordered_map : " << uMap.size() << "\n";
 
     cout << "\n+================================================+\n";
     cout << "|             BENCHMARK TERMINE                  |\n";
