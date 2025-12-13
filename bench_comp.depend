@@ -1,5 +1,5 @@
 # depslib dependency file v1.0
-1765117817 source:c:\users\hp\onedrive\desktop\ilisi2\poo_av\pile_generique\bench_comp\main.cpp
+1765653125 source:c:\users\hp\onedrive\desktop\ilisi2\poo_av\pile_generique\bench_comp\main.cpp
 	<iostream>
 	<fstream>
 	<vector>
@@ -12,4 +12,5 @@
 	<ctime>
 	<chrono>
 	<iomanip>
+	<algorithm>
 

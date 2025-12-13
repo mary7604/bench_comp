@@ -10,6 +10,7 @@
 #include <ctime>
 #include <chrono>
 #include <iomanip>
+#include <algorithm>
 
 using namespace std;
 
@@ -33,7 +34,7 @@ public:
 
 
 // ==================================================================
-// 2) RED-BLACK TREE (IMPLEMENTATION PERSONNALISEE)
+// 2) RED-BLACK TREE
 // ==================================================================
 enum Color { RED, BLACK };
 
@@ -274,8 +275,155 @@ public:
         return true;
     }
 };
+
+
 // ==================================================================
-// 3) ARBRE BINAIRE SIMPLE - VERSION CORRIGEE
+// 3) ARBRE AVL
+// ==================================================================
+template<typename T>
+class AVLTree {
+private:
+    struct Node {
+        char key;
+        T value;
+        Node* left;
+        Node* right;
+        int hauteur;
+        Node(char k, T v) : key(k), value(v), left(nullptr), right(nullptr), hauteur(1) {}
+    };
+
+    Node* root = nullptr;
+
+    int hauteur(Node* node) {
+        return node ? node->hauteur : 0;
+    }
+
+    int facteurEquilibre(Node* node) {
+        return node ? hauteur(node->left) - hauteur(node->right) : 0;
+    }
+
+    void updateHauteur(Node* node) {
+        if (node)
+            node->hauteur = 1 + max(hauteur(node->left), hauteur(node->right));
+    }
+
+    // Rotation droite (LL)
+    Node* rotationDroite(Node* y) {
+        Node* x = y->left;
+        Node* T2 = x->right;
+        x->right = y;
+        y->left = T2;
+        updateHauteur(y);
+        updateHauteur(x);
+        return x;
+    }
+
+    // Rotation gauche (RR)
+    Node* rotationGauche(Node* x) {
+        Node* y = x->right;
+        Node* T2 = y->left;
+        y->left = x;
+        x->right = T2;
+        updateHauteur(x);
+        updateHauteur(y);
+        return y;
+    }
+
+    // Équilibrage
+    Node* equilibrer(Node* node) {
+        if (!node) return nullptr;
+        updateHauteur(node);
+        int bf = facteurEquilibre(node);
+
+        // Cas LL
+        if (bf > 1 && facteurEquilibre(node->left) >= 0)
+            return rotationDroite(node);
+
+        // Cas LR
+        if (bf > 1 && facteurEquilibre(node->left) < 0) {
+            node->left = rotationGauche(node->left);
+            return rotationDroite(node);
+        }
+
+        // Cas RR
+        if (bf < -1 && facteurEquilibre(node->right) <= 0)
+            return rotationGauche(node);
+
+        // Cas RL
+        if (bf < -1 && facteurEquilibre(node->right) > 0) {
+            node->right = rotationDroite(node->right);
+            return rotationGauche(node);
+        }
+
+        return node;
+    }
+
+    Node* insert(Node* node, char key, T value) {
+        if (!node) return new Node(key, value);
+
+        if (key < node->key)
+            node->left = insert(node->left, key, value);
+        else if (key > node->key)
+            node->right = insert(node->right, key, value);
+        else {
+            node->value = value;
+            return node;
+        }
+
+        return equilibrer(node);
+    }
+
+    bool search(Node* node, char key) {
+        if (!node) return false;
+        if (key == node->key) return true;
+        if (key < node->key) return search(node->left, key);
+        return search(node->right, key);
+    }
+
+    Node* minNode(Node* node) {
+        while (node && node->left)
+            node = node->left;
+        return node;
+    }
+
+    Node* remove(Node* node, char key) {
+        if (!node) return nullptr;
+
+        if (key < node->key)
+            node->left = remove(node->left, key);
+        else if (key > node->key)
+            node->right = remove(node->right, key);
+        else {
+            if (!node->left || !node->right) {
+                Node* temp = node->left ? node->left : node->right;
+                if (!temp) {
+                    temp = node;
+                    node = nullptr;
+                } else {
+                    *node = *temp;
+                }
+                delete temp;
+            } else {
+                Node* temp = minNode(node->right);
+                node->key = temp->key;
+                node->value = temp->value;
+                node->right = remove(node->right, temp->key);
+            }
+        }
+
+        if (!node) return nullptr;
+        return equilibrer(node);
+    }
+
+public:
+    void insert(char k, T v) { root = insert(root, k, v); }
+    bool search(char k) { return search(root, k); }
+    void removeKey(char k) { root = remove(root, k); }
+};
+
+
+// ==================================================================
+// 4) ARBRE BINAIRE SIMPLE
 // ==================================================================
 template<typename T>
 class BinaryTree {
@@ -290,7 +438,7 @@ private:
 
     Node* root = nullptr;
 
-    // INSERTION ITERATIVE (évite stack overflow)
+    // INSERTION ITERATIVE
     void insertIterative(char key, T value) {
         if (!root) {
             root = new Node(key, value);
@@ -303,7 +451,7 @@ private:
         while (current) {
             parent = current;
             if (key == current->key) {
-                current->value = value;  // Mise à jour si existe
+                current->value = value;
                 return;
             }
             if (key < current->key)
@@ -319,7 +467,7 @@ private:
             parent->right = newNode;
     }
 
-    // RECHERCHE ITERATIVE (évite stack overflow)
+    // RECHERCHE ITERATIVE
     bool findIterative(char key) {
         Node* current = root;
         while (current) {
@@ -359,15 +507,16 @@ public:
     bool search(char k)      { return findIterative(k); }
     void removeKey(char k)   { root = removeNode(root, k); }
 };
+
+
 // ==================================================================
-// PROGRAMME PRINCIPAL
+//
 // ==================================================================
 int main(int argc, char* argv[])
 {
     size_t COUNT = 100000000;
     string filename = "lettres.txt";
 
-    // Arguments en ligne de commande
     if (argc > 1) filename = argv[1];
     if (argc > 2) COUNT = atoi(argv[2]);
 
@@ -376,12 +525,9 @@ int main(int argc, char* argv[])
 
     cout << "\n+================================================+\n";
     cout << "|   COMPARAISON DE STRUCTURES DE DONNEES        |\n";
-    cout << "|   Test avec des caracteres individuels        |\n";
     cout << "+================================================+\n\n";
 
-    // --------------------------------------
-    // LECTURE DU FICHIER - MODIFICATION ICI
-    // --------------------------------------
+    // Lecture du fichier
     cout << ">> Lecture du fichier : " << filename << " ...";
 
     ifstream inputFile(filename);
@@ -394,12 +540,8 @@ int main(int argc, char* argv[])
     chars.reserve(COUNT);
 
     char c;
-    size_t totalCharsRead = 0;
-
-    // MODIFICATION: Lire TOUS les caractères sans filtre
     while (chars.size() < COUNT && inputFile.get(c)) {
-        chars.push_back(c);  // Garde TOUT
-        totalCharsRead++;
+        chars.push_back(c);
     }
 
     inputFile.close();
@@ -414,7 +556,6 @@ int main(int argc, char* argv[])
     cout << ">> Nombre TOTAL de caracteres lus : " << realCount << "\n";
     cout << ">> Limite maximale (COUNT) : " << COUNT << "\n";
 
-    // Afficher si on a atteint la limite ou la fin du fichier
     if (realCount >= COUNT) {
         cout << ">> ATTENTION: Limite COUNT atteinte, fichier peut contenir plus de donnees\n";
     } else {
@@ -422,19 +563,16 @@ int main(int argc, char* argv[])
     }
     cout << "\n";
 
-    // Caractères de test
     char testChar = chars[realCount / 2];
     char delChar  = chars[realCount / 3];
 
-    cout << ">> Caractere de test (recherche) : '" << testChar << "' (code ASCII: " << (int)testChar << ")\n";
-    cout << ">> Caractere de test (suppression) : '" << delChar << "' (code ASCII: " << (int)delChar << ")\n\n";
+    cout << ">> Caractere de test (reche) : '" << testChar << "' (code ASCII: " << (int)testChar << ")\n";
+    cout << ">> Caractere de test (supp) : '" << delChar << "' (code ASCII: " << (int)delChar << ")\n\n";
 
 
-    // ==================================================================
-    // TEST 1 : RED-BLACK TREE (Implementation personnalisée)
-    // ==================================================================
+    // TEST 1 : RED-BLACK TREE
     cout << "+--------------------------------------------------+\n";
-    cout << "| TEST 1 : Red-Black Tree (Implementation Custom)  |\n";
+    cout << "| TEST 1 : Red-Black Tree                          |\n";
     cout << "+--------------------------------------------------+\n";
 
     RedBlackTree rbt;
@@ -460,9 +598,7 @@ int main(int argc, char* argv[])
     cout << "\n    " << timer.elapsed("Temps : ");
 
 
-    // ==================================================================
-    // TEST 2 : std::set
-    // ==================================================================
+    // TEST 2 : STD::SET
     cout << "\n\n+--------------------------------------------------+\n";
     cout << "| TEST 2 : std::set<char> (Red-Black Tree STL)    |\n";
     cout << "+--------------------------------------------------+\n";
@@ -490,9 +626,7 @@ int main(int argc, char* argv[])
     cout << "\n    " << timer.elapsed("Temps : ");
 
 
-    // ==================================================================
-    // TEST 3 : std::unordered_set
-    // ==================================================================
+    // TEST 3 : UNORDERED_SET
     cout << "\n\n+--------------------------------------------------+\n";
     cout << "| TEST 3 : std::unordered_set<char> (Hash Table)  |\n";
     cout << "+--------------------------------------------------+\n";
@@ -520,11 +654,9 @@ int main(int argc, char* argv[])
     cout << "\n    " << timer.elapsed("Temps : ");
 
 
-    // ==================================================================
-    // TEST 4 : std::map
-    // ==================================================================
+    // TEST 4 : STD::MAP
     cout << "\n\n+--------------------------------------------------+\n";
-    cout << "| TEST 4 : std::map<char, int> (Red-Black Tree)   |\n";
+    cout << "| TEST 4 : std::map<char, int>   |\n";
     cout << "+--------------------------------------------------+\n";
 
     map<char, int> stlMap;
@@ -551,9 +683,7 @@ int main(int argc, char* argv[])
     cout << "\n    " << timer.elapsed("Temps : ");
 
 
-    // ==================================================================
-    // TEST 5 : std::unordered_map
-    // ==================================================================
+    // TEST 5 : UNORDERED_MAP
     cout << "\n\n+--------------------------------------------------+\n";
     cout << "| TEST 5 : std::unordered_map<char, int>          |\n";
     cout << "+--------------------------------------------------+\n";
@@ -582,11 +712,37 @@ int main(int argc, char* argv[])
     cout << "\n    " << timer.elapsed("Temps : ");
 
 
-    // ==================================================================
-    // TEST 6 : Arbre Binaire Simple
-    // ==================================================================
+    // TEST 6 : ARBRE AVL (NOUVEAU!)
     cout << "\n\n+--------------------------------------------------+\n";
-    cout << "| TEST 6 : Arbre Binaire Simple (BST)             |\n";
+    cout << "| TEST 6 : AVL Tree                                 |\n";
+    cout << "+--------------------------------------------------+\n";
+
+    AVLTree<int> avl;
+
+    cout << "  > Insertion de " << realCount << " caracteres...";
+    timer.start();
+    for (size_t i = 0; i < realCount; ++i)
+        avl.insert(chars[i], i);
+    timer.stop();
+    cout << "\n    " << timer.elapsed("Temps : ");
+
+    cout << "\n  > Recherche du caractere '" << testChar << "'...";
+    timer.start();
+    bool found6 = avl.search(testChar);
+    timer.stop();
+    cout << "\n    Resultat : " << (found6 ? "Trouve" : "Non trouve");
+    cout << "\n    " << timer.elapsed("Temps : ");
+
+    cout << "\n  > Suppression du caractere '" << delChar << "'...";
+    timer.start();
+    avl.removeKey(delChar);
+    timer.stop();
+    cout << "\n    " << timer.elapsed("Temps : ");
+
+
+    // TEST 7 : BST SIMPLE
+    cout << "\n\n+--------------------------------------------------+\n";
+    cout << "| TEST 7 : Arbre Binaire Simple                     |\n";
     cout << "+--------------------------------------------------+\n";
 
     BinaryTree<int> bt;
@@ -600,9 +756,9 @@ int main(int argc, char* argv[])
 
     cout << "\n  > Recherche du caractere '" << testChar << "'...";
     timer.start();
-    bool found6 = bt.search(testChar);
+    bool found7 = bt.search(testChar);
     timer.stop();
-    cout << "\n    Resultat : " << (found6 ? "Trouve" : "Non trouve");
+    cout << "\n    Resultat : " << (found7 ? "Trouve" : "Non trouve");
     cout << "\n    " << timer.elapsed("Temps : ");
 
     cout << "\n  > Suppression du caractere '" << delChar << "'...";
